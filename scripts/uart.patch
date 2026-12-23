@@ -1,0 +1,22 @@
+--- a/simulator.h
++++ b/simulator.h
+@@ -106,7 +106,8 @@
+   inline void step_uart() {
+     if (get_uart_out_valid()) {
+       char ch = static_cast<char>(get_uart_out_ch());
+-      int fd = STDOUT_FILENO;
++      const char *capture = std::getenv("BENCH_UART_FD");
++      int fd = capture ? std::atoi(capture) : STDOUT_FILENO;
+ #ifdef CONFIG_SPLITVIEW
+       const int uart_fd = common_splitview_uart_fd();
+       if (uart_fd >= 0) {
+@@ -113,7 +114,8 @@
+         fd = uart_fd;
+       }
+ #endif
+-      write(fd, &ch, 1);
++      if (write(fd, &ch, 1) != 1)
++        throw std::runtime_error("UART write failed");
+     }
+     if (get_uart_in_valid()) {
+       extern uint8_t uart_getc();

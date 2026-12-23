@@ -1,91 +1,55 @@
-# Verilator how-to
+# Verilator 5.054
 
-## Leaderboard tracks
+Verilator supplies the reference for both [tracks](../../RULES.md). The `upstream/` submodule pins [v5.054](https://github.com/verilator/verilator/tree/bbb60a403932a9f695cb6ff001ceb73de6ad9234) (LGPL-3.0 or Artistic-2.0). Use the same revision for every sample.
 
-This entry supports both tracks in the [benchmark rules](../../RULES.md).
+## Build the simulator
 
-- **Batch regression** uses a Verilator executable built with `EMU_THREADS=0`. Launch eight independent copies at once, each pinned to one of the eight CPUs assigned by the round. Each copy uses the same CoreMark image and Difftest reference.
-- **Iterative development** uses an executable built with `EMU_THREADS=8`. One process uses the full eight-CPU allocation to run that same image.
+Follow [Get the sources](../../README.md#get-the-sources). Use the [round toolchain](../../TOOLCHAIN.md) with Clang 22.1.2 on `PATH`. Verilator requires Autoconf, Flex, Bison, GNU Make, Perl, Python and a C++ compiler. The host needs zlib and Zstandard development headers.
 
-The runs and builds below use the round's pinned design and workload. Follow the rules for affinity, clean builds, correctness evidence, and timing.
-
-## Pinned sources and prerequisites
-
-The `upstream/` submodule pins [Verilator 5.054](https://github.com/verilator/verilator/tree/v5.054) at commit `bbb60a403932a9f695cb6ff001ceb73de6ad9234`. We select the latest stable release at the start of each round. To reproduce a round, use its recorded submodule commit. XiangShan pins Mill 0.12.17 in `.mill-version` and supplies the [CoreMark image and NEMU reference](../../RULES.md#2-what-stays-fixed).
-
-Build locally with the pinned Verilator source and an open-source host toolchain. The Verilator build requires Autoconf, Make, a C++ compiler, Flex, and Bison. XiangShan's native build also requires Java, Mill 0.12.17, and a C++ toolchain. Use host-installed tools and record the exact Java and compiler versions, public sources, and licenses for the round. Do not use a container or prebuilt Verilator executable.
-
-## Initialize sources and build Verilator
-
-From the root of the benchmark checkout, initialize the pinned source trees and XiangShan dependencies.
+From the benchmark root, build the optimized compiler in place.
 
 ```sh
-git submodule update --init designs/xiangshan simulators/verilator/upstream
-export REPO_ROOT="$(pwd)"
-export NOOP_HOME="$REPO_ROOT/designs/xiangshan"
-make -C "$NOOP_HOME" init
+export VERILATOR_ROOT="$PWD/simulators/verilator/upstream"
+export CCACHE_DISABLE=1
+(
+  cd "$VERILATOR_ROOT"
+  taskset -c 0-7 autoconf
+  taskset -c 0-7 env CC=clang CXX=clang++ ./configure
+  taskset -c 0-7 make -C src -j8 opt
+  bin/verilator --version
+)
 ```
 
-Build Verilator from its checked-out source. This run-in-place installation keeps the generated executable in the submodule working tree and does not require a system-wide install.
+Check for `Verilator 5.054`. The [runner](../../scripts/benchmark.py) selects this checkout by absolute path even when another Verilator is on `PATH`.
+
+## Build and run XiangShan
+
+Run the shared [elaboration commands](../../README.md#reproduce-the-round) through `ulimit`. To establish only the two untimed Verilator references, run the following from the benchmark root.
 
 ```sh
-cd "$REPO_ROOT/simulators/verilator/upstream"
-autoconf
-export VERILATOR_ROOT="$PWD"
-./configure
-make -j8
-export VERILATOR="$VERILATOR_ROOT/bin/verilator"
-"$VERILATOR" --version
+python3 scripts/benchmark.py --sample validation --engine verilator --track batch
+python3 scripts/benchmark.py --sample validation --engine verilator --track iterative
 ```
 
-## Build and run the batch track
+For a complete interleaved round from scratch, use the [full command](../../README.md#reproduce-the-round) with an unused output directory. If you ran the two commands above, add the other engine with `python3 scripts/benchmark.py --sample validation --engine grhsim`, then [run samples 1–3](../../README.md#reproduce-the-round).
 
-Build the single-threaded simulation executable from source. `IN_XSDEV_DOCKER=y` tells the pinned XiangShan Makefile to run its build recipe directly in the current host environment.
+The runner invokes the Difftest `emu` target in a fresh build directory with `-j8` for every sample. The [pinned makefile](https://github.com/OpenXiangShan/difftest/blob/ffc83021e3b3ea18139b93717468c96689ff1ff2/verilator.mk) passes split SystemVerilog to Verilator with `--assert --x-assign unique`, the default randomization defines and `--no-timing`. Clang++ compiles the hot C++17 model with `-O3 -march=native -fno-strict-aliasing -fno-slp-vectorize` and the cold model with `-O0`. PGO, object caching, tracing, coverage and snapshots are off.
+
+| Track | Difftest setting | Execution |
+| --- | --- | --- |
+| Batch regression | `EMU_THREADS=0` | Eight independent single-thread processes, one per CPU 0–7 |
+| Iterative development | `EMU_THREADS=8` | One model with `--threads 8 --threads-dpi all` on CPUs 0–7 |
+
+## Check the reference
+
+Every process runs `emu -s 1 -i "$NOOP_HOME/ready-to-run/coremark-2-iteration.bin" --diff "$NOOP_HOME/ready-to-run/riscv64-nemu-interpreter-so"`. Difftest runs from reset to CoreMark completion. Check the selected NEMU path, `Difftest enabled.`, a single `HIT GOOD TRAP`, successful exit and no mismatch in each host log.
+
+The [UART patch](../../scripts/uart.patch) applies to a temporary copy of the emulator sources. It sends the exact bytes from [`step_uart()`](https://github.com/OpenXiangShan/difftest/blob/ffc83021e3b3ea18139b93717468c96689ff1ff2/src/test/csrc/emu/simulator.h#L106-L116) to a dedicated file descriptor. The runner checks each `.uart` against worker 0 of that track's Verilator validation. It compares the [post-reset `Guest cycle spent` counter](https://github.com/OpenXiangShan/difftest/blob/ffc83021e3b3ea18139b93717468c96689ff1ff2/src/test/csrc/emu/emu.cpp#L295-L354) separately. A discrepancy stops the round.
+
+For example, inspect the first batch in the default output directory.
 
 ```sh
-make -C "$NOOP_HOME" clean
-make -C "$NOOP_HOME" emu \
-  IN_XSDEV_DOCKER=y \
-  VERILATOR="$VERILATOR" \
-  CONFIG=DefaultConfig NUM_CORES=1 EMU_THREADS=0 DISABLE_PERF=1 \
-  -j8
+batch=.work/round/validation/batch/verilator
+grep -Eh 'reference model|Difftest enabled|HIT GOOD TRAP|Guest cycle spent' "$batch"/*.log
+for capture in "$batch"/*.uart; do cmp "$batch/0.uart" "$capture" || exit 1; done
 ```
-
-Run this command eight times concurrently, once per assigned logical CPU. Use a distinct CPU affinity for each process and retain each process's complete stdout and stderr. Replace `CPU_ID` with one of the CPU IDs published for the round.
-
-```sh
-taskset -c "$CPU_ID" "$NOOP_HOME/build/emu" -s 1 \
-  -i "$NOOP_HOME/ready-to-run/coremark-2-iteration.bin" \
-  --diff "$NOOP_HOME/ready-to-run/riscv64-nemu-interpreter-so"
-```
-
-## Build and run the iterative track
-
-Build a separate eight-thread executable from source.
-
-```sh
-make -C "$NOOP_HOME" clean
-make -C "$NOOP_HOME" emu \
-  IN_XSDEV_DOCKER=y \
-  VERILATOR="$VERILATOR" \
-  CONFIG=DefaultConfig NUM_CORES=1 EMU_THREADS=8 DISABLE_PERF=1 \
-  -j8
-```
-
-Run one process with affinity to all eight logical CPUs assigned by the round. Replace `CPU_SET` with that published set.
-
-```sh
-taskset -c "$CPU_SET" "$NOOP_HOME/build/emu" -s 1 \
-  -i "$NOOP_HOME/ready-to-run/coremark-2-iteration.bin" \
-  --diff "$NOOP_HOME/ready-to-run/riscv64-nemu-interpreter-so"
-```
-
-## Check the reference run
-
-The `-s 1` flag sets the seed for the Verilator reference runs. Other simulators may omit it or use a different seed. For each process, keep the following evidence for the [three correctness checks](../../RULES.md#3-pass-the-correctness-gate).
-
-1. Confirm that Difftest checked execution against NEMU through CoreMark completion. The reference log normally shows `Difftest enabled.` and `HIT GOOD TRAP` with no mismatches.
-2. Capture the bytes emitted by [`step_uart()`](https://github.com/OpenXiangShan/difftest/blob/ffc83021e3b3ea18139b93717468c96689ff1ff2/src/test/csrc/emu/simulator.h#L106-L116) in a separate file for each process. Host messages can share stdout, so a full console log can contain extra text. Use `cmp reference.uart candidate.uart` to compare the two guest captures byte for byte.
-3. Read the numeric value of `Guest cycle spent` in the emulator summary. The [emulator counter](https://github.com/OpenXiangShan/difftest/blob/ffc83021e3b3ea18139b93717468c96689ff1ff2/src/test/csrc/emu/emu.cpp#L295-L354) advances once per simulated cycle after reset. Ignore digit grouping and the seed printed on the same line. Use the same count for throughput.
-
-Check that the reference runs agree before timing any candidates. These commands have yet to be validated on the designated benchmark host.

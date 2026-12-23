@@ -1,8 +1,8 @@
 # Benchmark rules
 
-**First-round draft · XiangShan CoreMark · 8 logical CPUs**
+**First round · XiangShan CoreMark · 8 logical CPUs**
 
-Both tracks run the same CoreMark image on the same host. Batch regression measures how much work eight independent simulations complete together. Iterative development measures how quickly eight threads finish one simulation. The first round opens once maintainers publish the host configuration, build recipes, and passing Verilator logs with the reference UART output and simulated cycle count for both tracks.
+Both tracks run the same CoreMark image on the same host. Batch regression measures how much work eight independent simulations complete together. Iterative development measures how quickly eight threads finish one simulation. See the [first-round evidence](results/README.md) for the host, build recipes and Verilator correctness references.
 
 ## 1. Who can enter
 
@@ -13,7 +13,9 @@ Both tracks run the same CoreMark image on the same host. Batch regression measu
 
 ## 2. What stays fixed
 
-The [source pins](README.md#get-the-sources) in the benchmark commit define the round. Use the Difftest and ready-to-run revisions pinned inside XiangShan. At the start of each round, select the latest stable Verilator release and pin the commit identified by its release tag. Use that commit throughout the round. Adopting a newer release starts a new round with a full retest.
+The [source pins](README.md#get-the-sources) in the benchmark commit define the round. Use XiangShan's pinned Difftest for elaboration and its pinned ready-to-run inputs for every simulator. Verilator also uses this Difftest revision for its C++ host. GRHSIM uses the separately pinned [Difftest host](simulators/grhsim/how-to.md) because the design's revision lacks its backend. Both consume the same generated DPI interface and run with all architectural checks enabled.
+
+At the start of each round, select the latest stable Verilator release and pin the commit identified by its release tag. Use that commit throughout the round. Adopting a newer release starts a new round with a full retest.
 
 | Setting | First round |
 | --- | --- |
@@ -95,7 +97,7 @@ For each passing simulator, maintainers publish a summary at `results/<id>/READM
 - **Correctness.** Show the Difftest outcome, guest UART output, and simulated cycle count for each process, including all eight in each batch.
 - **Performance.** Publish all three timed samples for each passing track, including wall time and cycles per second, with median, range, and speedup. Use aggregate throughput for each batch. Identify untimed validations separately.
 
-Link large logs as durable public artifacts with SHA-256 digests. Give each new log a unique URL so links in earlier commits keep working. Remove credentials and personal information before publication. Keep generated RTL, compiled models, and workload binaries out of this repository.
+Keep compact log archives with the results and link large logs as durable public artifacts. Include SHA-256 digests and use immutable artifact names or URLs so links in earlier commits keep working. Remove credentials and personal information before publication. Keep generated RTL, compiled models, and workload binaries out of this repository.
 
 To inspect an earlier round, browse the [history of `main`](https://github.com/Wolf-Tungsten/open-rtl-sim-bench/commits/main/) or run `git log --oneline main -- results/`. Use `git show <commit>:README.md` for both leaderboards, `git show <commit>:results/<id>/README.md` for a simulator's measurements, and `git show <commit>:RULES.md` for the rules in effect at the time.
 

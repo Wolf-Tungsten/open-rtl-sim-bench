@@ -6,3 +6,9 @@
 	path = simulators/verilator/upstream
 	url = https://github.com/verilator/verilator.git
 	branch = stable
+[submodule "grhsim-upstream"]
+	path = simulators/grhsim/upstream
+	url = https://github.com/Wolf-Tungsten/grhsim.git
+[submodule "grhsim-difftest"]
+	path = simulators/grhsim/difftest
+	url = https://github.com/OpenXiangShan/difftest.git
