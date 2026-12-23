@@ -1,8 +1,12 @@
 # Open RTL Sim Bench
 
-How fast can an open-source RTL simulator run XiangShan with differential checking enabled?
+Large language models are becoming part of the chip design workflow, helping engineers write RTL and generate tests faster. For complex designs, RTL simulation is already a major bottleneck. The time it takes to verify a change often sets the pace of the entire design cycle.
 
-We use the two-iteration CoreMark image shipped with XiangShan. Each entry must run the full design with XiangShan Difftest and NEMU, reach a good trap, and match Verilator's guest results. We rank qualifying runs by **simulated cycles per wall-clock second**.
+We expect the demand for faster feedback to drive a surge in new RTL simulators. We built **Open RTL Sim Bench** to help engineers find open-source simulators that combine speed and reliability on real-world designs.
+
+We require every simulator to **run XiangShan with Difftest enabled**. This means simulating a complex, out-of-order RISC-V processor while Difftest checks its architectural state against the NEMU reference model. We believe simulators that clear this bar can meet the demands of industrial RTL verification.
+
+To qualify, a simulator must run XiangShan's two-iteration CoreMark image from reset to a good trap and match Verilator's guest results exactly. We rank qualifying simulators by **simulated cycles per wall-clock second**.
 
 [Benchmark rules](RULES.md) · [Submit a simulator](CONTRIBUTING.md) · [Source pins](.gitmodules)
 
