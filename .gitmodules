@@ -1,6 +1,7 @@
 [submodule "designs/xiangshan"]
 	path = designs/xiangshan
 	url = https://github.com/OpenXiangShan/XiangShan.git
+	branch = kunminghu-v3
 [submodule "simulators/verilator"]
 	path = simulators/verilator
 	url = https://github.com/verilator/verilator.git
