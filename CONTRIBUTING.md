@@ -6,16 +6,32 @@ Write issues, pull requests, documentation, and code comments in English. Read t
 
 Open a [GitHub issue](https://github.com/Wolf-Tungsten/open-rtl-sim-bench/issues/new) with a link to the public source and license, the supported RTL input format, and the status of XiangShan Difftest support. Describe any missing features. A performance claim is optional.
 
-To contribute an integration, fork the repository and open a pull request. From the root of your clone, set `id` to a short lowercase simulator name, `url` to its public HTTPS clone URL, and `revision` to a full commit ID.
+To contribute an integration, fork the repository and open a pull request. Submit exactly one directory for the simulator under `simulators/<id>/`. Use a short lowercase `id`, the public HTTPS clone URL for `url`, and a full upstream commit ID for `revision`.
+
+Use this layout. The upstream simulator repository is a required submodule. All integration files and helper scripts belong in the parent entry directory, beside the submodule.
+
+```text
+simulators/<id>/
+├── how-to.md       # required
+├── upstream/       # required Git submodule at an exact commit
+├── adapter/        # optional open-source integration code
+├── patches/        # optional patches, with their purpose documented
+└── scripts/        # optional source scripts
+```
+
+Add the submodule from the repository root.
 
 ```sh
-git submodule add "$url" "simulators/$id"
-git -C "simulators/$id" checkout --detach "$revision"
+mkdir -p "simulators/$id"
+git submodule add "$url" "simulators/$id/upstream"
+git -C "simulators/$id/upstream" checkout --detach "$revision"
 git add .gitmodules "simulators/$id"
 git diff --cached --submodule=short
 ```
 
-Add build instructions and any necessary glue code under `adapters/<id>/`. Explain how to generate the input from the pinned XiangShan sources and how the simulator connects to Difftest. List each required software dependency, its public source, license, exact revision, compiler version, flags, and environment variables. Include any C++ compiler, linker, runtime library, model generator, or plugin used in the simulation path. Keep changes to the common workload or reference in a separate proposal.
+Every entry must include `simulators/<id>/how-to.md`. It is the user-facing build and run guide, written in English. State which leaderboard tracks the entry supports. Give copyable commands to build from the pinned sources on a local host and run the pinned CoreMark workload with Difftest for every claimed track. Explain how the XiangShan input is generated, how the simulator connects to Difftest, the required thread settings, and what successful output to check. List each build and runtime dependency with its public source, license, exact revision or version, compiler and linker, flags, and required environment variables. Cover C++ compilers, runtime libraries, model generators, and plugins. Do not rely on files or tools that are absent from the submitted directory or the documented public prerequisites.
+
+Submissions must build and run directly on the benchmark host from source. Container, Docker, OCI, and virtual-machine images are not accepted as simulator submissions or measurement environments. A container-only build or run path does not qualify. A prebuilt candidate executable cannot replace building the simulator from its pinned source submodule. A Dockerfile may be supplemental, but it cannot replace the local source build and run commands in `how-to.md`. The pinned guest workload and Difftest reference inputs remain the ones specified by the benchmark rules. Keep generated RTL and executables out of the pull request. Keep changes to the common workload or reference in a separate proposal.
 
 An accepted integration makes the simulator available for evaluation. A leaderboard entry requires a verified result.
 

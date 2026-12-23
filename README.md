@@ -41,7 +41,7 @@ We track [XiangShan mainline](https://github.com/OpenXiangShan/XiangShan), curre
 ```sh
 git clone https://github.com/Wolf-Tungsten/open-rtl-sim-bench.git
 cd open-rtl-sim-bench
-git submodule update --init designs/xiangshan simulators/verilator
+git submodule update --init designs/xiangshan simulators/verilator/upstream
 export NOOP_HOME="$PWD/designs/xiangshan"
 make -C "$NOOP_HOME" init
 ```
@@ -62,6 +62,8 @@ The final command initializes the dependencies selected by the pinned XiangShan 
 3. **Open the first round.** Review simulator integrations, reproduce eligible runs on the same host, and publish the measurements and logs.
 
 Simulator proposals are welcome before the first round. See how to [propose a simulator](CONTRIBUTING.md#propose-a-simulator) or [submit a result](CONTRIBUTING.md#submit-a-result).
+
+Submit each simulator as a directory under `simulators/<id>/`. Include its upstream source as a Git submodule and a required `how-to.md` with the tracks, local build steps, and run commands. Optional adapter code and helper scripts belong in the same directory. Container or virtual-machine images do not qualify as submissions. The simulator must build from source and run directly on the benchmark host. See the [submission layout and checklist](CONTRIBUTING.md#propose-a-simulator).
 
 ## License
 

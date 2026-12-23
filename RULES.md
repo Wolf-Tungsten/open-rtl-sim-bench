@@ -8,7 +8,7 @@ Both tracks run the same CoreMark image on the same host. Batch regression measu
 
 - Each simulator, including Verilator, must be available from a public Git repository under an [OSI-approved open-source license](https://opensource.org/licenses). Provide the license file and a build procedure that works from source. A public binary or a research paper alone is insufficient.
 - The entire build and simulation toolchain must be open source, including RTL frontends, code generators, C++ compilers, linkers, plugins, runtime libraries, Difftest, and the NEMU reference model. Publish each component's source URL, exact revision or release, and OSI-approved license. The build and run must be reproducible without proprietary tools or private services.
-- Add the simulator as a Git submodule under `simulators/<id>`. Commit both the public HTTPS URL in `.gitmodules` and the submodule pointer to an exact upstream commit. Any required fork, patch, plugin, or adapter must also be open source and reproducible.
+- Submit one directory under `simulators/<id>/` for each simulator. It must contain `upstream/` as a Git submodule pinned to an exact upstream commit and a required `how-to.md`. Optional open-source adapters, patches, and helper scripts may sit alongside them. Commit the public HTTPS URL in `.gitmodules` and provide all source needed to build and run locally.
 - The simulator must execute the complete XiangShan simulation top with Difftest enabled. Compiling the design, booting it, or completing a fixed number of cycles is insufficient for a ranking.
 
 ## 2. What stays fixed
