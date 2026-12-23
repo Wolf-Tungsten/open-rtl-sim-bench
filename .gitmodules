@@ -5,3 +5,4 @@
 [submodule "verilator-upstream"]
 	path = simulators/verilator/upstream
 	url = https://github.com/verilator/verilator.git
+	branch = stable

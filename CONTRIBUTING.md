@@ -33,21 +33,27 @@ Every entry must include `simulators/<id>/how-to.md`. It is the user-facing buil
 
 Submissions must build and run directly on the benchmark host from source. Container, Docker, OCI, and virtual-machine images are not accepted as simulator submissions or measurement environments. A container-only build or run path does not qualify. A prebuilt candidate executable cannot replace building the simulator from its pinned source submodule. A Dockerfile may be supplemental, but it cannot replace the local source build and run commands in `how-to.md`. The pinned guest workload and Difftest reference inputs remain the ones specified by the benchmark rules. Keep generated RTL and executables out of the pull request. Keep changes to the common workload or reference in a separate proposal.
 
+In `how-to.md`, show how to confirm Difftest passed, capture the guest's final UART output separately from host diagnostics, and read the simulated cycle count equivalent to `Guest cycle spent`. Engines with different random number generators or no seed option are welcome. See the [three correctness checks](RULES.md#3-pass-the-correctness-gate).
+
 An accepted integration makes the simulator available for evaluation. A leaderboard entry requires a verified result.
 
 ## Submit a result
 
-Once the first-round host and reference runs are published, provide evidence for the candidate and Verilator in one pull request. Include the tracks the simulator supports and compare against Verilator on the same round, host, CoreMark image, and CPU allocation.
+You can enter either track or both. Once the host and Verilator reference runs are published, submit evidence for each track you enter in a pull request. Compare your simulator with the round's pinned Verilator release on the same host, CoreMark image, and CPU allocation.
 
 - **Sources** — benchmark commit, simulator and dependency revisions and licenses, submodule status, CoreMark image and NEMU reference hashes, and patches.
 - **Build** — exact commands and configurations for each track. Record generated RTL hashes, every tool and compiler version and flag, CPU limit, three clean build samples, median and range, compile speedup, and runnable executable hashes. For an interpreter, report `N/A` with an explanation.
 - **Host** — CPU model and microcode, OS and kernel, memory, SMT policy, mapping and affinity of the eight logical CPUs, frequency policy, date, run order, and timing method.
-- **Correctness** — complete stdout and stderr, exit status, Difftest evidence, and field-by-field comparison against Verilator for all eight batch processes and the single iterative process.
-- **Performance** — three full-batch samples with wall time and aggregate cycles per second, plus three iterative samples with wall time and cycles per second. Report each metric's median, range, and speedup. Identify untimed correctness validations separately.
+- **Correctness** — for each process, include evidence that Difftest passed, the complete guest UART output, and the simulated cycle count. Compare the UART bytes and the cycle count with Verilator's reference for a single run. Include all eight processes for each batch.
+- **Performance** — three timed samples per submitted track with wall time and cycles per second. Use aggregate throughput for each batch. Report the median, range, and speedup. Identify untimed validations separately.
 
-Keep a small Markdown summary under `results/<round>/<id>/`. Attach large logs as public, durable artifacts and include their SHA-256 digests. Remove any credentials and personal information before publishing. Keep generated RTL, compiled models, and workload binaries out of this repository.
+For passing results, keep a small Markdown summary under `results/<round>/<id>/`. Attach large logs as public, durable artifacts and include their SHA-256 digests. Remove any credentials and personal information before publishing. Keep generated RTL, compiled models, and workload binaries out of this repository.
 
-Maintainers will check licenses, pins, integration, and logs, then reproduce qualifying entries on the designated host. The leaderboard links to reviewed evidence. When XiangShan, the workload, or the host changes, every entry must be rebuilt and retested in both tracks under the new conditions. Previous measurements do not carry over to the new ranking. Report a discrepancy in an issue with the round, commit, affected field, and reproducer.
+## Review and feedback
+
+We'll review the source and licenses, check the build instructions, and reproduce your runs on the designated host. **Only passing results appear on the leaderboards and in the results archive.** Each track is reviewed independently.
+
+If we can't reproduce a pass, we'll comment on the exact commit we tested in your pull request. We'll share the command, what we expected, what we observed, and a short log excerpt to help you reproduce it. You're welcome to push a fix to the same PR and ask for a rerun.
 
 ## Change the rules
 

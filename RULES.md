@@ -2,7 +2,7 @@
 
 **First-round draft · XiangShan CoreMark · 8 logical CPUs**
 
-Both tracks run the same CoreMark image on the same host. Batch regression measures how much work eight independent simulations complete together. Iterative development measures how quickly eight threads finish one simulation. The first round opens once maintainers publish the host configuration, build recipes, complete Verilator logs for both tracks, and the expected guest results.
+Both tracks run the same CoreMark image on the same host. Batch regression measures how much work eight independent simulations complete together. Iterative development measures how quickly eight threads finish one simulation. The first round opens once maintainers publish the host configuration, build recipes, and passing Verilator logs with the reference UART output and simulated cycle count for both tracks.
 
 ## 1. Who can enter
 
@@ -13,15 +13,15 @@ Both tracks run the same CoreMark image on the same host. Batch regression measu
 
 ## 2. What stays fixed
 
-The [source pins](README.md#get-the-sources) in the benchmark commit define the round. Use the Difftest and ready-to-run revisions pinned inside XiangShan. Keep the Verilator baseline and all candidates on the same profile.
+The [source pins](README.md#get-the-sources) in the benchmark commit define the round. Use the Difftest and ready-to-run revisions pinned inside XiangShan. At the start of each round, select the latest stable Verilator release and pin the commit identified by its release tag. Use that commit throughout the round. Adopting a newer release starts a new round with a full retest.
 
 | Setting | First round |
 | --- | --- |
 | Design | Kunminghu V3, `SimTop`, `CONFIG=DefaultConfig`, `NUM_CORES=1` |
 | Cache and memory | `LLC=OpenLLC`, `ISSUE=E.b`, default simulated memory, no external memory backend |
 | Instrumentation | Difftest and design assertions enabled. Performance debug instrumentation disabled with `DISABLE_PERF=1`. ChiselDB, ConstantIn, tracing, coverage, and snapshots off |
-| Workload | `ready-to-run/coremark-2-iteration.bin` with seed `1`, default reset sequence, and identical guest and checker arguments for every run |
-| Reference model | `ready-to-run/riscv64-nemu-interpreter-so`, passed explicitly with `--diff` |
+| Workload | `ready-to-run/coremark-2-iteration.bin` with the default reset sequence and the same guest inputs for every run |
+| Reference model | `ready-to-run/riscv64-nemu-interpreter-so` with Difftest enabled throughout execution |
 | Host budget | The same 8 logical CPUs for both tracks and all builds |
 | Batch regression | 8 concurrent processes × 1 simulation thread, each running the same image independently |
 | Iterative development | 1 process × 8 simulation threads, all advancing one instance of the same image |
@@ -39,32 +39,15 @@ General optimizations that preserve RTL behavior are welcome. Disclose all flags
 
 ## 3. Pass the correctness gate
 
-Set `NOOP_HOME` to the absolute path of the XiangShan checkout and `EMU` to the emulator executable. Use the pinned image and arguments shown here for every run. An adapter must provide equivalent behavior and record the actual command.
+Apply **only these three checks** to every run, including untimed validation and each of the eight processes in a batch. Use the Verilator reference for the same round and track.
 
-```sh
-"$EMU" -s 1 \
-  -i "$NOOP_HOME/ready-to-run/coremark-2-iteration.bin" \
-  --diff "$NOOP_HOME/ready-to-run/riscv64-nemu-interpreter-so"
-```
+1. **Difftest passes.** Run CoreMark from reset to successful completion with the pinned NEMU reference. Keep Difftest enabled throughout. It must report no mismatches.
+2. **Final UART output matches.** Compare the guest's complete serial output byte for byte with Verilator's. Exclude host messages, simulator banners, and diagnostics.
+3. **Simulated cycle count matches.** Count cycles after reset through completion. The count must equal Verilator's `Guest cycle spent` for a single run. If an adapter uses a different counter name, document how it measures the same interval. Use this count for throughput as well.
 
-Apply these checks to **every** run, including Verilator and warm-ups.
+**Seed control is optional.** Random number generation varies across engines, and some provide no seed option. We do not compare seeds, internal random sequences, or other log fields.
 
-1. Verify the image and reference library. The log must identify the pinned NEMU reference and report `Difftest enabled.` when the first instruction commits. Keep differential checking active through termination. Never use `--no-diff`, `--no-link`, or a skipped checking interval.
-2. Require a normal exit with status zero, exactly one `HIT GOOD TRAP` for core 0, and the complete CoreMark output. Reject mismatches, assertion failures, bad traps, timeouts, cycle or instruction limits, and incomplete logs even when the process exits successfully.
-3. Compare each run with the Verilator reference for this CoreMark workload. Match guest output, checksums, trap information, `instrCnt`, `cycleCnt`, and `Guest cycle spent` exactly after removing terminal colors and normalizing whitespace, thousands separators, and hexadecimal case. The following fields are required.
-
-| CoreMark evidence | Fields that must agree |
-| --- | --- |
-| CoreMark parameters | Run type, size, iteration count, guest compiler version |
-| CoreMark checksums | `seedcrc`, `crclist`, `crcmatrix`, `crcstate`, `crcfinal` |
-| Guest output | Reported total time, completion time, and CoreMark iterations per second |
-| Difftest and emulator | Good-trap PC, `instrCnt`, `cycleCnt`, seed, and `Guest cycle spent` |
-
-Compare each counter with its own reference value. The emulator's `Guest cycle spent` and the core's `cycleCnt` can differ. Ignore host time, build timestamps, local paths, and simulator-specific banners when checking guest equality.
-
-All rows apply to this round's CoreMark workload. Require every process to exit successfully and reach a good trap.
-
-If Verilator produces inconsistent guest results, pause the round and resolve the cause. If a candidate fails, retain its diagnostics and exclude it until a corrected submission passes the complete procedure.
+See the [Verilator reference commands](simulators/verilator/how-to.md). If Verilator itself fails Difftest or produces inconsistent UART output or cycle counts, pause the round until the baseline is reproducible.
 
 ## 4. Measure and rank
 
@@ -82,22 +65,24 @@ Collect three timed builds per entry and track from equivalent clean build state
 
 ### Batch regression track
 
-This track models running many independent regression jobs in parallel. Each batch launches eight independent single-threaded processes on eight assigned logical CPUs. Every process runs the same image, seed, and arguments from reset with Difftest enabled. Each process must pass correctness independently. Start the external timer immediately before launching the first process. Stop it after the last process exits. Sum the eight `Guest cycle spent` counts and divide by the whole-batch wall time to obtain **aggregate cycles per second**. Do not add individual process wall times. Collect three fresh batches per entry.
+Launch eight independent single-threaded processes concurrently, one per assigned logical CPU. Each runs the same CoreMark image from reset with Difftest enabled. All eight must pass independently. Start the external timer immediately before launching the first process and stop it after the last process exits. Divide the sum of the eight simulated cycle counts by this elapsed wall time to obtain **aggregate cycles per second**. Collect three fresh batches per entry.
 
 ### Iterative development track
 
-This track models an engineer waiting for one focused simulation result after changing RTL. Run one simulator process with eight simulation threads on the same CoreMark image, seed, and arguments as the batch track. The eight threads cooperate within the process to advance one simulation. Time from process launch through exit. Collect three fresh runs per entry. Report wall time, `Guest cycle spent`, and cycles per second for every sample.
+Run one simulator process with eight simulation threads on the same CoreMark image as the batch track. The eight threads cooperate to advance one simulation. Time from process launch through exit. Collect three fresh runs per entry. Report wall time, simulated cycles, and cycles per second for every sample.
 
 ### Repetition and ranking
 
-Perform an untimed correctness validation before measurement. Then collect three timed samples for every simulator in each applicable track. Run only one entry at a time, apart from the eight processes within each batch sample. Interleave the simulator order across repetitions. Publish order, all samples, and disruptions. Rerun affected samples using the same procedure for every entry.
+Perform an untimed correctness validation before measurement. Then collect three timed samples for every simulator in each applicable track. Run one entry at a time and interleave the simulator order across repetitions. For each passing entry, publish the run order, all three samples, and any external disruptions. Rerun disrupted samples using the same procedure for every entry.
 
 For both tracks, rank by median cycles per second, highest first. Report median throughput and range over the three samples. Divide each candidate's unrounded median throughput by Verilator's median throughput in the same track and round for speedup. Batch throughput is aggregate cycles across all eight runs divided by batch wall time. Iterative throughput uses the single process's guest cycles divided by its wall time. Report compilation separately and never fold it into simulation speed.
 
-Never select only the fastest sample or omit a slow run. A change to XiangShan, generated RTL, CoreMark image or arguments, checker, reference simulator, host, CPU allocation, or procedure starts a new round. Rebuild and fully retest every entry in both tracks under the new conditions. Preserve earlier rounds and evidence separately.
+Never select only the fastest sample or omit a slow run. A change to XiangShan, generated RTL, CoreMark image or arguments, checker, reference simulator, host, CPU allocation, or procedure starts a new round. Rebuild and fully retest every entry in each track it supports under the new conditions. Preserve earlier rounds and evidence separately.
 
 ## 5. Publish evidence
 
-Follow the [submission checklist](CONTRIBUTING.md#submit-a-result). Maintainers track XiangShan mainline and periodically update the design and CoreMark workload and consider stronger available hosts. Each accepted update starts a new round. Retest every eligible simulator from scratch in both tracks using the same inputs and host. Do not publish a complete new-round ranking until all entries have been retested.
+**We publish only passing results.** Each track qualifies independently. If any required run does not pass, keep that track's result out of the leaderboard and the results archive. Leave a constructive comment on the tested commit in the contributor's pull request. Include the track, a reproducible command, the expected and observed behavior, and a short relevant log excerpt. Invite a follow-up commit and rerun the full track once the contributor is ready.
+
+Follow the [submission checklist](CONTRIBUTING.md#submit-a-result). Maintainers track XiangShan mainline and stable Verilator releases, refresh the workload periodically, and look for faster hosts. Complete a full retest before publishing each new round.
 
 Maintainers review the source, open-source license, correctness logs, compile evidence, and performance results before publishing an entry. Results from other hardware may be shared as community reports and remain outside the official ranking. A ranking applies only to its published workload set, design, configuration, toolchain, and host. It makes no claim about general simulator compliance or an official CoreMark processor score.

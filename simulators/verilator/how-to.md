@@ -11,7 +11,7 @@ The runs and builds below use the round's pinned design and workload. Follow the
 
 ## Pinned sources and prerequisites
 
-The Verilator source is the `upstream/` Git submodule in this directory, pinned to commit `24b2ac24c721fdad89bba75a492e02c6aa63f32e` (Verilator 5.046). The benchmark pins XiangShan and its Difftest and ready-to-run dependencies in the parent repository. The CoreMark image and NEMU reference hashes and their source revisions are listed in the benchmark rules. XiangShan pins Mill 0.12.17 in `.mill-version`.
+The `upstream/` submodule pins [Verilator 5.054](https://github.com/verilator/verilator/tree/v5.054) at commit `bbb60a403932a9f695cb6ff001ceb73de6ad9234`. We select the latest stable release at the start of each round. To reproduce a round, use its recorded submodule commit. XiangShan pins Mill 0.12.17 in `.mill-version` and supplies the [CoreMark image and NEMU reference](../../RULES.md#2-what-stays-fixed).
 
 Build locally with the pinned Verilator source and an open-source host toolchain. The Verilator build requires Autoconf, Make, a C++ compiler, Flex, and Bison. XiangShan's native build also requires Java, Mill 0.12.17, and a C++ toolchain. Use host-installed tools and record the exact Java and compiler versions, public sources, and licenses for the round. Do not use a container or prebuilt Verilator executable.
 
@@ -80,4 +80,12 @@ taskset -c "$CPU_SET" "$NOOP_HOME/build/emu" -s 1 \
   --diff "$NOOP_HOME/ready-to-run/riscv64-nemu-interpreter-so"
 ```
 
-Both configurations must pass the correctness gate in the benchmark rules before timed runs. This file documents commands only. It does not claim that either track has been built, validated, or measured on the designated benchmark host.
+## Check the reference run
+
+The `-s 1` flag sets the seed for the Verilator reference runs. Other simulators may omit it or use a different seed. For each process, keep the following evidence for the [three correctness checks](../../RULES.md#3-pass-the-correctness-gate).
+
+1. Confirm that Difftest checked execution against NEMU through CoreMark completion. The reference log normally shows `Difftest enabled.` and `HIT GOOD TRAP` with no mismatches.
+2. Capture the bytes emitted by [`step_uart()`](https://github.com/OpenXiangShan/difftest/blob/ffc83021e3b3ea18139b93717468c96689ff1ff2/src/test/csrc/emu/simulator.h#L106-L116) in a separate file for each process. Host messages can share stdout, so a full console log can contain extra text. Use `cmp reference.uart candidate.uart` to compare the two guest captures byte for byte.
+3. Read the numeric value of `Guest cycle spent` in the emulator summary. The [emulator counter](https://github.com/OpenXiangShan/difftest/blob/ffc83021e3b3ea18139b93717468c96689ff1ff2/src/test/csrc/emu/emu.cpp#L295-L354) advances once per simulated cycle after reset. Ignore digit grouping and the seed printed on the same line. Use the same count for throughput.
+
+Check that the reference runs agree before timing any candidates. These commands have yet to be validated on the designated benchmark host.
