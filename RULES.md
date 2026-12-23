@@ -51,7 +51,7 @@ See the [Verilator reference commands](simulators/verilator/how-to.md). If Veril
 
 ## 4. Measure and rank
 
-Project maintainers perform all official builds and runs, including the Verilator baseline, and publish the results. Contributors may include their own measurements in the simulator PR for reference. These numbers are optional and never enter the rankings or results archive.
+Project maintainers perform all official builds and runs, including the Verilator baseline, and publish the results. Contributors may include their own measurements in the simulator PR for reference. These numbers are optional and never enter the rankings or the official data in `results/`.
 
 ### Shared host conditions
 
@@ -79,13 +79,15 @@ Perform an untimed correctness validation before measurement. Then collect three
 
 For both tracks, rank by median cycles per second, highest first. Report median throughput and range over the three samples. Divide each candidate's unrounded median throughput by Verilator's median throughput in the same track and round for speedup. Batch throughput is aggregate cycles across all eight runs divided by batch wall time. Iterative throughput uses the single process's guest cycles divided by its wall time. Report compilation separately and never fold it into simulation speed.
 
-Never select only the fastest sample or omit a slow run. A change to XiangShan, generated RTL, CoreMark image or arguments, checker, reference simulator, host, CPU allocation, or procedure starts a new round. Rebuild and fully retest every entry in each track it supports under the new conditions. Preserve earlier rounds and evidence separately.
+Never select only the fastest sample or omit a slow run. A change to XiangShan, generated RTL, CoreMark image or arguments, checker, reference simulator, host, CPU allocation, or procedure starts a new round. Rebuild and fully retest every entry in each track it supports under the new conditions.
 
 ## 5. Publish evidence
 
-**We publish only passing results.** Each track qualifies independently. If any required run does not pass, keep that track's result out of the leaderboard and the results archive. Leave a constructive comment on the tested commit in the contributor's pull request. Include the track, a reproducible command, the expected and observed behavior, and a short relevant log excerpt. Invite a follow-up commit and rerun the full track once the contributor is ready.
+**We publish only passing results.** Each track qualifies independently. If any required run does not pass, keep that track's result out of the leaderboard and `results/`. Leave a constructive comment on the tested commit in the contributor's pull request. Include the track, a reproducible command, the expected and observed behavior, and a short relevant log excerpt. Invite a follow-up commit and rerun the full track once the contributor is ready.
 
-For each passing entry, maintainers publish a Markdown summary under `results/<round>/<id>/` and link it from the leaderboard. Include the following evidence from the official measurements.
+**Each commit on `main` contains only the latest published round.** After a full retest, replace both leaderboards and the contents of `results/` together in one commit. Remove superseded rows and files, including entries that no longer qualify. For each simulator and track, keep one set of measurements with all three timed samples.
+
+For each passing simulator, maintainers publish a summary at `results/<id>/README.md` and link to it from each applicable leaderboard. Include the following evidence from the official measurements.
 
 - **Sources.** Record the benchmark commit, simulator and dependency revisions and licenses, submodule status, CoreMark image and NEMU reference hashes, and patches.
 - **Build.** Publish commands and configurations, generated RTL hashes, tool versions and flags, CPU limit, three clean build samples, median, range, compile speedup, and executable hashes. Explain any `N/A` values.
@@ -93,7 +95,9 @@ For each passing entry, maintainers publish a Markdown summary under `results/<r
 - **Correctness.** Show the Difftest outcome, guest UART output, and simulated cycle count for each process, including all eight in each batch.
 - **Performance.** Publish all three timed samples for each passing track, including wall time and cycles per second, with median, range, and speedup. Use aggregate throughput for each batch. Identify untimed validations separately.
 
-Link large logs as durable public artifacts with SHA-256 digests. Remove credentials and personal information before publication. Keep generated RTL, compiled models, and workload binaries out of this repository.
+Link large logs as durable public artifacts with SHA-256 digests. Give each new log a unique URL so links in earlier commits keep working. Remove credentials and personal information before publication. Keep generated RTL, compiled models, and workload binaries out of this repository.
+
+To inspect an earlier round, browse the [history of `main`](https://github.com/Wolf-Tungsten/open-rtl-sim-bench/commits/main/) or run `git log --oneline main -- results/`. Use `git show <commit>:README.md` for both leaderboards, `git show <commit>:results/<id>/README.md` for a simulator's measurements, and `git show <commit>:RULES.md` for the rules in effect at the time.
 
 Maintainers track XiangShan mainline and stable Verilator releases, refresh the workload periodically, and look for faster hosts. Complete a full retest before publishing each new round. A ranking applies only to its published workload, design, configuration, toolchain, and host. It makes no claim about general simulator compliance or an official CoreMark processor score.
 

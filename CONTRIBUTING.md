@@ -55,14 +55,14 @@ Commit and push your branch, then open a pull request against `main`. Link the u
 
 ## Review and feedback
 
-**Project maintainers measure and publish all official results.** We review the source and licenses, build each simulator from its pinned commit, and measure compilation and simulation on the same host we use for Verilator. We evaluate each track independently. A result appears in the [rankings and results archive](RULES.md#5-publish-evidence) only after every required run for that track passes.
+**Project maintainers measure and publish all official results.** We review the source and licenses, build each simulator from its pinned commit, and measure compilation and simulation on the same host we use for Verilator. We evaluate each track independently. We [publish a result and its supporting data](RULES.md#5-publish-evidence) only after every required run for that track passes.
 
 If a run doesn't pass, we'll comment on the exact commit we tested in your PR. We'll share the command, what we expected, what we observed, and a short log excerpt. You're welcome to push a fix to the same PR and ask for a rerun.
 
 ## Question a published result
 
-If a published number looks wrong or you have questions about how we measured it, please [open a GitHub issue](https://github.com/Wolf-Tungsten/open-rtl-sim-bench/issues/new). Link to the result or identify the round, simulator, track, and metric. Tell us what looks unexpected. Logs, calculations, or reproduction steps are welcome if available. You can raise a concern without rerunning the benchmark yourself.
+If a published number looks wrong or you have questions about how we measured it, please [open a GitHub issue](https://github.com/Wolf-Tungsten/open-rtl-sim-bench/issues/new). Link to the result or identify the simulator, track, and metric. For an earlier result, link to the relevant commit in the [history of `main`](https://github.com/Wolf-Tungsten/open-rtl-sim-bench/commits/main/). Tell us what looks unexpected. Logs, calculations, or reproduction steps are welcome if available. You can raise a concern without rerunning the benchmark yourself.
 
 ## Change the rules
 
-Open a proposal explaining which comparisons would change and why. Apply accepted changes to a new round and keep prior evidence available under its original rules.
+Open a proposal explaining which comparisons would change and why. Apply accepted changes to a new round. Earlier results and the rules used to produce them remain available in the history of `main`.

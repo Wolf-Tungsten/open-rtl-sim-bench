@@ -36,7 +36,9 @@ Each track reports the time to turn RTL into a runnable simulation binary using 
 
 ## Keeping results comparable
 
-We track [XiangShan mainline](https://github.com/OpenXiangShan/XiangShan), currently `kunminghu-v3`, and select the [latest stable Verilator release](https://github.com/verilator/verilator/tree/stable) at the start of each round. We periodically refresh the workload and look for faster CPUs. Each round pins exact source revisions. When the design, workload, Verilator release, or platform changes, we rebuild and retest **every entry** in each track it supports on the same machine under the same conditions. We keep earlier rounds separate.
+We track [XiangShan mainline](https://github.com/OpenXiangShan/XiangShan), currently `kunminghu-v3`, and select the [latest stable Verilator release](https://github.com/verilator/verilator/tree/stable) at the start of each round. We periodically refresh the workload and look for faster CPUs. Each round pins exact source revisions. When the design, workload, Verilator release, or platform changes, we rebuild and retest **every entry** in each track it supports on the same machine under the same conditions.
+
+Each commit on `main` includes results from only the latest published round. Browse the [history of `main`](https://github.com/Wolf-Tungsten/open-rtl-sim-bench/commits/main/) to see earlier leaderboards and their supporting data.
 
 ## Get the sources
 
