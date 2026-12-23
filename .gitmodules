@@ -1,0 +1,3 @@
+[submodule "designs/xiangshan"]
+	path = designs/xiangshan
+	url = https://github.com/OpenXiangShan/XiangShan.git
