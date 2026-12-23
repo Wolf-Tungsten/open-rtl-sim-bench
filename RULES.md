@@ -8,7 +8,7 @@ Both tracks run the same CoreMark image on the same host. Batch regression measu
 
 - Each simulator, including Verilator, must be available from a public Git repository under an [OSI-approved open-source license](https://opensource.org/licenses). Provide the license file and a build procedure that works from source. A public binary or a research paper alone is insufficient.
 - The entire build and simulation toolchain must be open source, including RTL frontends, code generators, C++ compilers, linkers, plugins, runtime libraries, Difftest, and the NEMU reference model. Publish each component's source URL, exact revision or release, and OSI-approved license. The build and run must be reproducible without proprietary tools or private services.
-- Submit one directory under `simulators/<id>/` for each simulator. It must contain `upstream/` as a Git submodule pinned to an exact upstream commit and a required `how-to.md`. Optional open-source adapters, patches, and helper scripts may sit alongside them. Commit the public HTTPS URL in `.gitmodules` and provide all source needed to build and run locally.
+- Submit simulators [by pull request only](CONTRIBUTING.md#submit-a-simulator), one simulator per PR. A single PR can enter either track or both. Put the integration in `simulators/<id>/` with a required `how-to.md` and an `upstream/` Git submodule pinned to an exact commit. Optional open-source adapters, patches, and helper scripts may sit alongside them. Commit the public HTTPS URL in `.gitmodules` and provide all source needed to build and run locally.
 - The simulator must execute the complete XiangShan simulation top with Difftest enabled. Compiling the design, booting it, or completing a fixed number of cycles is insufficient for a ranking.
 
 ## 2. What stays fixed
@@ -51,6 +51,8 @@ See the [Verilator reference commands](simulators/verilator/how-to.md). If Veril
 
 ## 4. Measure and rank
 
+Project maintainers perform all official builds and runs, including the Verilator baseline, and publish the results. Contributors may include their own measurements in the simulator PR for reference. These numbers are optional and never enter the rankings or results archive.
+
 ### Shared host conditions
 
 Use one designated host for every simulator and both tracks in a round. Use the fastest CPU platform maintainers can provide, and record CPU model and microcode, OS and kernel, memory, SMT state, and CPU frequency and power policy. Keep the host and allocation unchanged for every entry. Prefer eight physical cores with their SMT siblings idle. If unavailable, disclose the topology and use the same eight logical CPUs for every entry. Pin every process and child process to the assigned CPUs. Publish affinity and frequency settings. No unrelated benchmark workload may run during measurement.
@@ -83,6 +85,16 @@ Never select only the fastest sample or omit a slow run. A change to XiangShan, 
 
 **We publish only passing results.** Each track qualifies independently. If any required run does not pass, keep that track's result out of the leaderboard and the results archive. Leave a constructive comment on the tested commit in the contributor's pull request. Include the track, a reproducible command, the expected and observed behavior, and a short relevant log excerpt. Invite a follow-up commit and rerun the full track once the contributor is ready.
 
-Follow the [submission checklist](CONTRIBUTING.md#submit-a-result). Maintainers track XiangShan mainline and stable Verilator releases, refresh the workload periodically, and look for faster hosts. Complete a full retest before publishing each new round.
+For each passing entry, maintainers publish a Markdown summary under `results/<round>/<id>/` and link it from the leaderboard. Include the following evidence from the official measurements.
 
-Maintainers review the source, open-source license, correctness logs, compile evidence, and performance results before publishing an entry. Results from other hardware may be shared as community reports and remain outside the official ranking. A ranking applies only to its published workload set, design, configuration, toolchain, and host. It makes no claim about general simulator compliance or an official CoreMark processor score.
+- **Sources.** Record the benchmark commit, simulator and dependency revisions and licenses, submodule status, CoreMark image and NEMU reference hashes, and patches.
+- **Build.** Publish commands and configurations, generated RTL hashes, tool versions and flags, CPU limit, three clean build samples, median, range, compile speedup, and executable hashes. Explain any `N/A` values.
+- **Host.** Record the CPU model and microcode, OS and kernel, memory, SMT and frequency policies, CPU affinity, date, run order, and timing method.
+- **Correctness.** Show the Difftest outcome, guest UART output, and simulated cycle count for each process, including all eight in each batch.
+- **Performance.** Publish all three timed samples for each passing track, including wall time and cycles per second, with median, range, and speedup. Use aggregate throughput for each batch. Identify untimed validations separately.
+
+Link large logs as durable public artifacts with SHA-256 digests. Remove credentials and personal information before publication. Keep generated RTL, compiled models, and workload binaries out of this repository.
+
+Maintainers track XiangShan mainline and stable Verilator releases, refresh the workload periodically, and look for faster hosts. Complete a full retest before publishing each new round. A ranking applies only to its published workload, design, configuration, toolchain, and host. It makes no claim about general simulator compliance or an official CoreMark processor score.
+
+If you [question a published result](CONTRIBUTING.md#question-a-published-result), please [open an issue](https://github.com/Wolf-Tungsten/open-rtl-sim-bench/issues/new) so maintainers can review the measurement.

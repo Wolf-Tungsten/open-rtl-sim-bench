@@ -8,11 +8,11 @@ We require every simulator to **run XiangShan with Difftest enabled**. This mean
 
 Each CoreMark run must **pass Difftest** and match Verilator's **final UART output** and **simulated cycle count**. Engines can use different random number generators and seeds. Simulators without a seed option are welcome. We pin each simulator as a Git submodule and require the entire toolchain, including any C++ compiler, to be open source.
 
-[Benchmark rules](RULES.md) · [Submit a simulator](CONTRIBUTING.md) · [Source pins](.gitmodules)
+[Benchmark rules](RULES.md) · [Submit a simulator](CONTRIBUTING.md#submit-a-simulator) · [Question a published result](CONTRIBUTING.md#question-a-published-result) · [Source pins](.gitmodules)
 
 ## Leaderboards
 
-**No verified results yet.** We publish only passing results for each track. If a run doesn't pass, we'll [share feedback](CONTRIBUTING.md#review-and-feedback) on the exact commit we tested in your pull request. We're happy to rerun the track after a fix.
+**No verified results yet.** Project maintainers measure every entry on the same host and publish only passing results for each track. If a run doesn't pass, we'll [share feedback](CONTRIBUTING.md#review-and-feedback) on the exact commit we tested in your pull request. We're happy to rerun the track after a fix.
 
 Both tracks use the same two-iteration CoreMark image and the same eight logical CPUs. Each process simulates one XiangShan core with its own Difftest reference.
 
@@ -61,11 +61,13 @@ The final command initializes the dependencies selected by the pinned XiangShan 
 
 1. **Define the comparison.** Pin the sources, publish the rules, and invite community review.
 2. **Establish the baselines.** Publish the host and CPU allocation, reproducible build instructions, and passing Verilator logs with the reference UART output and cycle count for both tracks.
-3. **Open the first round.** Review simulator integrations, reproduce eligible runs on the same host, and publish the measurements and logs.
+3. **Open the first round.** Review simulator integrations, benchmark eligible entries on the same host, and publish the measurements and logs.
 
-Simulator proposals are welcome before the first round. See how to [propose a simulator](CONTRIBUTING.md#propose-a-simulator) or [submit a result](CONTRIBUTING.md#submit-a-result).
+## Contributing
 
-Submit each simulator as a directory under `simulators/<id>/`. Include its upstream source as a Git submodule and a required `how-to.md` with the tracks, local build steps, and run commands. Optional adapter code and helper scripts belong in the same directory. Container or virtual-machine images do not qualify as submissions. The simulator must build from source and run directly on the benchmark host. See the [submission layout and checklist](CONTRIBUTING.md#propose-a-simulator).
+We accept [simulator submissions](CONTRIBUTING.md#submit-a-simulator) **only through pull requests, one simulator per PR**. You can enter either track or both. Include the public source submodule, a `how-to.md` guide, and any adapters or scripts under `simulators/<id>/`. The entire toolchain must be open source. Anyone must be able to build and run the simulator locally without a container or VM image.
+
+You're welcome to include local performance numbers in the PR for reference. **Only measurements made and published by the maintainers count toward the rankings.** If you have a question about a published result, please [open an issue](https://github.com/Wolf-Tungsten/open-rtl-sim-bench/issues/new).
 
 ## License
 
